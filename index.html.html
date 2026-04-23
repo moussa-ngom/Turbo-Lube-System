@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Système de Lubrification Turbo — Circuit Fermé Dédié</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #080c10;
+    color: #c8d8e8;
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .header {
+    text-align: center;
+    padding: 28px 20px 16px;
+    border-bottom: 1px solid #1a2a3a;
+  }
+
+  .header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(13px, 2.5vw, 22px);
+    font-weight: 900;
+    color: #e8a020;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .header p {
+    font-size: 11px;
+    color: #4a7a9a;
+    margin-top: 6px;
+    letter-spacing: 2px;
+  }
+
+  .diagram-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px;
+    gap: 24px;
+  }
+
+  svg {
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+  }
+
+  /* Animated oil flow */
+  @keyframes flowRight {
+    0% { stroke-dashoffset: 60; }
+    100% { stroke-dashoffset: 0; }
+  }
+  @keyframes flowLeft {
+    0% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: 60; }
+  }
+  @keyframes flowDown {
+    0% { stroke-dashoffset: 40; }
+    100% { stroke-dashoffset: 0; }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes glow {
+    0%, 100% { filter: drop-shadow(0 0 4px #e8a020); }
+    50% { filter: drop-shadow(0 0 12px #e8a020); }
+  }
+  @keyframes tempPulse {
+    0%, 100% { fill: #ff4444; }
+    50% { fill: #ff8800; }
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 900px;
+    width: 100%;
+  }
+
+  .mode-tab {
+    flex: 1;
+    min-width: 140px;
+    background: #0d1820;
+    border: 1px solid #1a3040;
+    border-radius: 4px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .mode-tab:hover { border-color: #e8a020; }
+  .mode-tab.active { border-color: #e8a020; background: #1a2a10; }
+
+  .mode-tab .mode-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #e8a020;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .mode-tab .mode-desc {
+    font-size: 10px;
+    color: #6a9aaa;
+    line-height: 1.5;
+  }
+
+  .legend {
+    max-width: 900px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0d1820;
+    border: 1px solid #1a2a3a;
+    border-radius: 3px;
+    padding: 8px 12px;
+    font-size: 10px;
+    color: #8abacc;
+  }
+
+  .legend-color {
+    width: 24px;
+    height: 4px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .specs-grid {
+    max-width: 900px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1px;
+    background: #1a2a3a;
+    border: 1px solid #1a2a3a;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .spec-item {
+    background: #080c10;
+    padding: 12px 16px;
+  }
+
+  .spec-label {
+    font-size: 9px;
+    color: #4a7a9a;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .spec-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    color: #e8a020;
+    font-weight: 700;
+  }
+
+  .spec-unit {
+    font-size: 10px;
+    color: #6a9aaa;
+  }
+
+  .footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 10px;
+    color: #2a4a5a;
+    letter-spacing: 2px;
+    border-top: 1px solid #1a2a3a;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Turbo-Lube System — Circuit Fermé Dédié</h1>
+  <p>ARCHITECTURE BREVETABLE · TROIS MODES DE LUBRIFICATION AUTONOMES</p>
+</div>
+
+<div class="diagram-container">
+
+  <!-- MAIN DIAGRAM -->
+  <svg viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Gradients -->
+      <linearGradient id="hotGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#8b1a1a"/>
+        <stop offset="100%" stop-color="#cc3300"/>
+      </linearGradient>
+      <linearGradient id="coldGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#1a4a8b"/>
+        <stop offset="100%" stop-color="#0066cc"/>
+      </linearGradient>
+      <linearGradient id="chraGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2a3a4a"/>
+        <stop offset="100%" stop-color="#1a2530"/>
+      </linearGradient>
+      <linearGradient id="oilGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1a3a20"/>
+        <stop offset="100%" stop-color="#0d2015"/>
+      </linearGradient>
+      <linearGradient id="reservoirGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1a3020"/>
+        <stop offset="100%" stop-color="#0a1810"/>
+      </linearGradient>
+      <radialGradient id="glowEcu" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#20e8a0" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="#20e8a0" stop-opacity="0"/>
+      </radialGradient>
+
+      <!-- Oil flow path marker -->
+      <marker id="arrowOil" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+        <path d="M0,1 L6,3 L0,5 Z" fill="#2aaa50"/>
+      </marker>
+      <marker id="arrowRet" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+        <path d="M0,1 L6,3 L0,5 Z" fill="#20a0cc"/>
+      </marker>
+      <marker id="arrowSig" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+        <path d="M0,1 L6,3 L0,5 Z" fill="#20e8a0"/>
+      </marker>
+      <marker id="arrowHot" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+        <path d="M0,1 L6,3 L0,5 Z" fill="#ff6600"/>
+      </marker>
+
+      <!-- Filters -->
+      <filter id="glow">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+
+    <!-- ═══ BACKGROUND GRID ═══ -->
+    <rect width="900" height="620" fill="#080c10"/>
+    <g opacity="0.04" stroke="#4a8aaa" stroke-width="0.5">
+      <line x1="0" y1="50" x2="900" y2="50"/>
+      <line x1="0" y1="100" x2="900" y2="100"/>
+      <line x1="0" y1="150" x2="900" y2="150"/>
+      <line x1="0" y1="200" x2="900" y2="200"/>
+      <line x1="0" y1="250" x2="900" y2="250"/>
+      <line x1="0" y1="300" x2="900" y2="300"/>
+      <line x1="0" y1="350" x2="900" y2="350"/>
+      <line x1="0" y1="400" x2="900" y2="400"/>
+      <line x1="0" y1="450" x2="900" y2="450"/>
+      <line x1="0" y1="500" x2="900" y2="500"/>
+      <line x1="0" y1="550" x2="900" y2="550"/>
+      <line x1="50" y1="0" x2="50" y2="620"/>
+      <line x1="150" y1="0" x2="150" y2="620"/>
+      <line x1="250" y1="0" x2="250" y2="620"/>
+      <line x1="350" y1="0" x2="350" y2="620"/>
+      <line x1="450" y1="0" x2="450" y2="620"/>
+      <line x1="550" y1="0" x2="550" y2="620"/>
+      <line x1="650" y1="0" x2="650" y2="620"/>
+      <line x1="750" y1="0" x2="750" y2="620"/>
+      <line x1="850" y1="0" x2="850" y2="620"/>
+    </g>
+
+    <!-- ═══ RESERVOIR D'HUILE (en hauteur) ═══ -->
+    <rect x="310" y="30" width="160" height="100" rx="6" fill="url(#reservoirGrad)" stroke="#2a6a3a" stroke-width="1.5"/>
+    <!-- Oil level inside reservoir -->
+    <rect x="315" y="75" width="150" height="50" rx="3" fill="#1a5a25" opacity="0.8"/>
+    <!-- Oil surface ripple -->
+    <path d="M320,75 Q390,70 460,75" stroke="#3a8a4a" stroke-width="1" fill="none" opacity="0.6"/>
+    <!-- Reservoir label -->
+    <text x="390" y="52" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="9" fill="#2aaa50" letter-spacing="2">RÉSERVOIR</text>
+    <text x="390" y="65" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="9" fill="#4aaa60">HUILE SYNTHÉTIQUE PAO</text>
+    <text x="390" y="108" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="18" fill="#2aff50" font-weight="900">3L</text>
+    <text x="390" y="122" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="8" fill="#4aaa60">T° MAX 180°C · ISOLÉ THERMIQUE</text>
+    <!-- Reservoir cap/fill -->
+    <rect x="380" y="24" width="20" height="10" rx="2" fill="#1a3020" stroke="#2a6a3a" stroke-width="1"/>
+    <text x="390" y="32" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#4aaa60">↑ FILL</text>
+
+    <!-- Gravity feed line (down from reservoir to CHRA) -->
+    <line x1="390" y1="130" x2="390" y2="230" stroke="#2aaa50" stroke-width="2.5" stroke-dasharray="8,4" marker-end="url(#arrowOil)">
+      <animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.5s" repeatCount="indefinite"/>
+    </line>
+    <text x="398" y="185" font-family="'Share Tech Mono',monospace" font-size="8" fill="#2aaa50">GRAVITÉ</text>
+    <text x="398" y="196" font-family="'Share Tech Mono',monospace" font-size="8" fill="#2aaa50">PASSIVE</text>
+
+    <!-- ═══ ECU (top right) ═══ -->
+    <rect x="680" y="35" width="160" height="105" rx="6" fill="#0d1820" stroke="#20e8a0" stroke-width="1.5" filter="url(#glow)"/>
+    <rect x="685" y="40" width="150" height="30" rx="3" fill="#0a2a20"/>
+    <text x="760" y="59" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="10" fill="#20e8a0" letter-spacing="3">E C U</text>
+
+    <!-- ECU status indicators -->
+    <circle cx="700" cy="85" r="4" fill="#20e8a0">
+      <animate attributeName="opacity" values="1;0.2;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="710" y="89" font-family="'Share Tech Mono',monospace" font-size="8" fill="#8abacc">T° CHRA MONITOR</text>
+
+    <circle cx="700" cy="102" r="4" fill="#e8a020">
+      <animate attributeName="opacity" values="1;0.2;1" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="710" y="106" font-family="'Share Tech Mono',monospace" font-size="8" fill="#8abacc">CONTACT MOTEUR</text>
+
+    <circle cx="700" cy="119" r="4" fill="#cc3344">
+      <animate attributeName="opacity" values="0.2;1;0.2" dur="1.5s" repeatCount="indefinite"/>
+    </circle>
+    <text x="710" y="123" font-family="'Share Tech Mono',monospace" font-size="8" fill="#8abacc">RELAIS MOTEUR ÉLEC.</text>
+
+    <!-- ═══ CHRA — CORPS CENTRAL ═══ -->
+    <!-- Main CHRA housing -->
+    <rect x="260" y="235" width="260" height="140" rx="10" fill="url(#chraGrad)" stroke="#3a5a6a" stroke-width="2"/>
+    <text x="390" y="255" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="9" fill="#6a9aaa" letter-spacing="3">C H R A</text>
+    <text x="390" y="267" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#4a7a8a">CENTER HOUSING ROTATING ASSEMBLY</text>
+
+    <!-- Shaft -->
+    <rect x="80" y="292" width="640" height="24" rx="4" fill="#2a3a4a" stroke="#4a6a7a" stroke-width="1.5"/>
+    <text x="390" y="308" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="8" fill="#6a9aaa">AXE · 150 000 RPM MAX</text>
+
+    <!-- ═══ HÉLICE (milieu de l'axe) ═══ -->
+    <!-- Impeller hub -->
+    <circle cx="390" cy="304" r="30" fill="#1a3a4a" stroke="#2aaa50" stroke-width="2" filter="url(#glow)"/>
+    <!-- Impeller blades (animated spin) -->
+    <g transform="translate(390,304)">
+      <g>
+        <path d="M0,-20 Q8,-10 6,0 Q-2,-5 0,-20" fill="#2aaa50" opacity="0.9"/>
+        <path d="M14,14 Q4,8 0,0 Q8,-2 14,14" fill="#2aaa50" opacity="0.9"/>
+        <path d="M-14,14 Q-4,8 0,0 Q-8,-2 -14,14" fill="#2aaa50" opacity="0.9"/>
+        <path d="M0,20 Q-8,10 -6,0 Q2,5 0,20" fill="#2aaa50" opacity="0.7"/>
+        <path d="M-14,-14 Q-4,-8 0,0 Q-8,2 -14,-14" fill="#2aaa50" opacity="0.7"/>
+        <path d="M14,-14 Q4,-8 0,0 Q8,2 14,-14" fill="#2aaa50" opacity="0.7"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.5s" repeatCount="indefinite"/>
+      </g>
+    </g>
+    <circle cx="390" cy="304" r="8" fill="#1a3a4a" stroke="#4aaa60" stroke-width="1"/>
+
+    <!-- Hélice label -->
+    <text x="390" y="360" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="8" fill="#2aaa50" letter-spacing="2">HÉLICE</text>
+    <text x="390" y="371" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#4aaa60">AUTOCENTRÉE · ÉQUILIBRÉE</text>
+
+    <!-- ═══ TURBINE SIDE (HOT) ═══ -->
+    <ellipse cx="130" cy="304" rx="75" ry="80" fill="url(#hotGrad)" stroke="#cc5500" stroke-width="2" opacity="0.9"/>
+    <!-- Turbine blades -->
+    <g transform="translate(130,304)">
+      <ellipse rx="45" ry="55" fill="none" stroke="#ff6622" stroke-width="1.5" opacity="0.6"/>
+      <g>
+        <path d="M0,-50 Q12,-25 8,-5 Q-5,-15 0,-50" fill="#ff4400" opacity="0.8"/>
+        <path d="M34,35 Q12,15 5,-2 Q18,2 34,35" fill="#ff4400" opacity="0.8"/>
+        <path d="M-34,35 Q-12,15 -5,-2 Q-18,2 -34,35" fill="#ff4400" opacity="0.8"/>
+        <path d="M0,50 Q-12,25 -8,5 Q5,15 0,50" fill="#cc3300" opacity="0.7"/>
+        <path d="M-34,-35 Q-12,-15 -5,2 Q-18,-2 -34,-35" fill="#cc3300" opacity="0.7"/>
+        <path d="M34,-35 Q12,-15 5,2 Q18,-2 34,-35" fill="#cc3300" opacity="0.7"/>
+      </g>
+    </g>
+    <!-- Hot side label -->
+    <text x="130" y="400" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="9" fill="#ff6622" letter-spacing="2">TURBINE</text>
+    <text x="130" y="412" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#cc5522">CÔTÉ CHAUD · 900°C</text>
+    <!-- Exhaust gas arrows -->
+    <path d="M20,290 L55,304" stroke="#ff6600" stroke-width="2" marker-end="url(#arrowHot)"/>
+    <path d="M20,310 L55,310" stroke="#ff6600" stroke-width="2" marker-end="url(#arrowHot)"/>
+    <path d="M20,318 L55,318" stroke="#ff6600" stroke-width="1.5" marker-end="url(#arrowHot)" opacity="0.6"/>
+    <text x="15" y="298" text-anchor="end" font-family="'Share Tech Mono',monospace" font-size="8" fill="#ff6622">GAZ</text>
+    <text x="15" y="308" text-anchor="end" font-family="'Share Tech Mono',monospace" font-size="8" fill="#ff6622">ÉCHAP.</text>
+    <!-- Exhaust out -->
+    <path d="M200,290 L240,290" stroke="#ff6600" stroke-width="1.5" marker-end="url(#arrowHot)" opacity="0.4"/>
+    <path d="M200,320 L240,320" stroke="#ff6600" stroke-width="1.5" marker-end="url(#arrowHot)" opacity="0.4"/>
+
+    <!-- ═══ COMPRESSOR SIDE (COLD) ═══ -->
+    <ellipse cx="660" cy="304" rx="65" ry="72" fill="url(#coldGrad)" stroke="#0066cc" stroke-width="2" opacity="0.9"/>
+    <!-- Compressor blades -->
+    <g transform="translate(660,304)">
+      <ellipse rx="42" ry="48" fill="none" stroke="#4499ff" stroke-width="1.5" opacity="0.6"/>
+      <g>
+        <path d="M0,-45 Q10,-22 7,-4 Q-4,-14 0,-45" fill="#2266cc" opacity="0.9"/>
+        <path d="M30,30 Q10,12 4,-2 Q15,2 30,30" fill="#2266cc" opacity="0.9"/>
+        <path d="M-30,30 Q-10,12 -4,-2 Q-15,2 -30,30" fill="#2266cc" opacity="0.9"/>
+        <path d="M0,45 Q-10,22 -7,4 Q4,14 0,45" fill="#1a4499" opacity="0.7"/>
+        <path d="M-30,-30 Q-10,-12 -4,2 Q-15,-2 -30,-30" fill="#1a4499" opacity="0.7"/>
+        <path d="M30,-30 Q10,-12 4,2 Q15,-2 30,-30" fill="#1a4499" opacity="0.7"/>
+      </g>
+    </g>
+    <!-- Compressor label -->
+    <text x="660" y="400" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="9" fill="#4499ff" letter-spacing="2">COMPRESSEUR</text>
+    <text x="660" y="412" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#2266cc">CÔTÉ FROID · 100-150°C</text>
+
+    <!-- ═══ ELECTRIC MOTOR + CLUTCH ═══ -->
+    <!-- Motor housing -->
+    <rect x="730" y="275" width="80" height="60" rx="8" fill="#0d1530" stroke="#4466cc" stroke-width="1.5"/>
+    <rect x="735" y="280" width="70" height="20" rx="3" fill="#0a1025"/>
+    <text x="770" y="294" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="8" fill="#4488ff" letter-spacing="1">MOTEUR</text>
+    <text x="770" y="304" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="8" fill="#4488ff" letter-spacing="1">ÉLEC. 12V</text>
+
+    <!-- Motor status dot -->
+    <circle cx="770" cy="320" r="5" fill="#cc3344">
+      <animate attributeName="fill" values="#cc3344;#4488ff;#cc3344" dur="3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="780" y="324" font-family="'Share Tech Mono',monospace" font-size="7" fill="#6a9aaa">POST-STOP</text>
+
+    <!-- Clutch / pignon -->
+    <rect x="718" y="290" width="20" height="30" rx="3" fill="#1a2a4a" stroke="#e8a020" stroke-width="1.5"/>
+    <text x="728" y="308" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#e8a020" writing-mode="tb">CLUTCH</text>
+    <!-- Clutch connection to shaft -->
+    <line x1="718" y1="304" x2="720" y2="304" stroke="#e8a020" stroke-width="2"/>
+    <circle cx="715" cy="304" r="6" fill="none" stroke="#e8a020" stroke-width="1.5">
+      <animate attributeName="r" values="6;8;6" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <!-- Motor to clutch connection -->
+    <line x1="730" y1="305" x2="738" y2="305" stroke="#4466cc" stroke-width="2"/>
+
+    <!-- Post-stop label -->
+    <text x="770" y="348" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#4466cc">ACTIVATION POST-ARRÊT</text>
+    <text x="770" y="358" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#4466cc">TEMP. THRESHOLD ≥ 200°C</text>
+
+    <!-- ═══ OIL CIRCUIT LINES ═══ -->
+
+    <!-- Supply line: reservoir → CHRA top (gravity) -->
+    <!-- Already drawn above -->
+
+    <!-- Oil distribution in CHRA (baths bearings) -->
+    <rect x="268" y="265" width="244" height="8" rx="2" fill="#1a5a25" opacity="0.7">
+      <animate attributeName="opacity" values="0.7;1;0.7" dur="2s" repeatCount="indefinite"/>
+    </rect>
+    <text x="390" y="272" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="6" fill="#4aaa60">CANAL DISTRIBUTION · BAIN D'HUILE</text>
+
+    <!-- Return line: CHRA bottom → back to reservoir (left side) -->
+    <path d="M330,375 L330,430 L390,430 L390,505" 
+          stroke="#20a0cc" stroke-width="2" fill="none" stroke-dasharray="8,4" marker-end="url(#arrowRet)">
+      <animate attributeName="stroke-dashoffset" from="0" to="24" dur="2s" repeatCount="indefinite"/>
+    </path>
+
+    <!-- Heat exchanger on return line -->
+    <rect x="340" y="425" width="100" height="20" rx="4" fill="#0d1a25" stroke="#20a0cc" stroke-width="1.5"/>
+    <text x="390" y="438" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#20a0cc">ÉCHANGEUR AIR/HUILE</text>
+    <!-- Air cooling arrows -->
+    <path d="M345,420 L345,412" stroke="#4499aa" stroke-width="1" marker-end="url(#arrowRet)" opacity="0.5"/>
+    <path d="M390,420 L390,412" stroke="#4499aa" stroke-width="1" marker-end="url(#arrowRet)" opacity="0.5"/>
+    <path d="M435,420 L435,412" stroke="#4499aa" stroke-width="1" marker-end="url(#arrowRet)" opacity="0.5"/>
+
+    <!-- Return line continuing up to reservoir bottom -->
+    <path d="M390,505 L390,540 L560,540 L560,80 L470,80"
+          stroke="#20a0cc" stroke-width="2" fill="none" stroke-dasharray="8,4" marker-end="url(#arrowRet)">
+      <animate attributeName="stroke-dashoffset" from="0" to="24" dur="2.5s" repeatCount="indefinite"/>
+    </path>
+
+    <!-- ═══ TEMPERATURE SENSOR ═══ -->
+    <!-- Sensor on CHRA -->
+    <circle cx="440" cy="250" r="8" fill="#ff4444" stroke="#ff2222" stroke-width="1.5">
+      <animate attributeName="fill" values="#ff4444;#ff8800;#ff4444" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="452" y="246" font-family="'Share Tech Mono',monospace" font-size="7" fill="#ff6644">SONDE T°</text>
+    <text x="452" y="256" font-family="'Share Tech Mono',monospace" font-size="7" fill="#ff6644">NTC · CHRA</text>
+
+    <!-- Sensor wire to ECU -->
+    <path d="M448,250 L620,250 L680,87" stroke="#20e8a0" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#arrowSig)">
+      <animate attributeName="stroke-dashoffset" from="0" to="16" dur="1s" repeatCount="indefinite"/>
+    </path>
+
+    <!-- ECU to Motor relay -->
+    <path d="M840,110 L840,280" stroke="#20e8a0" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#arrowSig)">
+      <animate attributeName="stroke-dashoffset" from="0" to="16" dur="0.8s" repeatCount="indefinite"/>
+    </path>
+
+    <!-- Contact sensor -->
+    <rect x="480" y="70" width="90" height="22" rx="3" fill="#0d1020" stroke="#e8a020" stroke-width="1"/>
+    <text x="525" y="81" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#e8a020">COUPURE</text>
+    <text x="525" y="90" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#e8a020">CONTACT</text>
+    <path d="M570,81 L680,81" stroke="#20e8a0" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#arrowSig)">
+      <animate attributeName="stroke-dashoffset" from="0" to="16" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+
+    <!-- ═══ ANNOTATIONS CALLOUTS ═══ -->
+
+    <!-- Mode 1: Démarrage -->
+    <rect x="20" y="430" width="200" height="75" rx="4" fill="#0d1a10" stroke="#2aaa50" stroke-width="1"/>
+    <text x="120" y="448" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="8" fill="#2aaa50" letter-spacing="2">MODE 1 · DÉMARRAGE</text>
+    <text x="30" y="462" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Gravité seule active</text>
+    <text x="30" y="474" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Huile descend dès T°=0</text>
+    <text x="30" y="486" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Zéro consommation élec.</text>
+    <text x="30" y="498" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Protection immédiate</text>
+
+    <!-- Mode 2: En roulant -->
+    <rect x="240" y="490" width="200" height="75" rx="4" fill="#0d1a10" stroke="#e8a020" stroke-width="1"/>
+    <text x="340" y="508" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="8" fill="#e8a020" letter-spacing="2">MODE 2 · EN ROUTE</text>
+    <text x="250" y="522" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Hélice tourne avec axe</text>
+    <text x="250" y="534" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Débit ∝ régime turbo</text>
+    <text x="250" y="546" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Retour par échangeur</text>
+    <text x="250" y="558" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Auto-régulé · passif</text>
+
+    <!-- Mode 3: Post-arrêt -->
+    <rect x="460" y="430" width="200" height="75" rx="4" fill="#0d1020" stroke="#4466cc" stroke-width="1"/>
+    <text x="560" y="448" text-anchor="middle" font-family="'Orbitron',sans-serif" font-size="8" fill="#4488ff" letter-spacing="2">MODE 3 · POST-ARRÊT</text>
+    <text x="470" y="462" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ ECU détecte coupure contact</text>
+    <text x="470" y="474" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Si T°CHRA ≥ 200°C: ON</text>
+    <text x="470" y="486" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ Pignon s'engage sur axe</text>
+    <text x="470" y="498" font-family="'Share Tech Mono',monospace" font-size="7.5" fill="#8abacc">→ OFF dès T° &lt; seuil</text>
+
+    <!-- Arrows from modes to diagram -->
+    <line x1="120" y1="430" x2="280" y2="380" stroke="#2aaa50" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+    <line x1="340" y1="490" x2="390" y2="385" stroke="#e8a020" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+    <line x1="560" y1="430" x2="720" y2="350" stroke="#4466cc" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+
+    <!-- ═══ CRITICAL ZONE INDICATOR ═══ -->
+    <!-- Shaft seal zones -->
+    <rect x="260" y="284" width="16" height="40" rx="2" fill="#2a1a30" stroke="#cc44aa" stroke-width="1.5"/>
+    <text x="250" y="275" font-family="'Share Tech Mono',monospace" font-size="7" fill="#cc44aa" text-anchor="middle">JOINT</text>
+    <rect x="504" y="284" width="16" height="40" rx="2" fill="#2a1a30" stroke="#cc44aa" stroke-width="1.5"/>
+    <text x="512" y="275" font-family="'Share Tech Mono',monospace" font-size="7" fill="#cc44aa">JOINT</text>
+
+    <!-- CHRA bottom drain -->
+    <path d="M350,375 L350,385 M430,375 L430,385" stroke="#20a0cc" stroke-width="2"/>
+    <text x="390" y="397" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#20a0cc">RETOUR HUILE CHAUDE</text>
+
+    <!-- Title annotations -->
+    <text x="12" y="20" font-family="'Share Tech Mono',monospace" font-size="8" fill="#2a4a5a">COUPE TRANSVERSALE — VUE SCHÉMATIQUE</text>
+    <text x="888" y="20" text-anchor="end" font-family="'Share Tech Mono',monospace" font-size="8" fill="#2a4a5a">REV. 1.0 · CONCEPT BREVETABLE</text>
+
+    <!-- Dimension bracket for CHRA -->
+    <line x1="260" y1="420" x2="520" y2="420" stroke="#3a5a6a" stroke-width="1"/>
+    <line x1="260" y1="416" x2="260" y2="424" stroke="#3a5a6a" stroke-width="1"/>
+    <line x1="520" y1="416" x2="520" y2="424" stroke="#3a5a6a" stroke-width="1"/>
+    <text x="390" y="417" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#4a7a8a">CARTER PALIERS (CHRA)</text>
+
+    <!-- Flow legend mini -->
+    <text x="670" y="430" font-family="'Share Tech Mono',monospace" font-size="7" fill="#2aaa50">── HUILE ALLER (propre)</text>
+    <text x="670" y="444" font-family="'Share Tech Mono',monospace" font-size="7" fill="#20a0cc">── HUILE RETOUR (chaude)</text>
+    <text x="670" y="458" font-family="'Share Tech Mono',monospace" font-size="7" fill="#20e8a0">── SIGNAL ECU</text>
+    <text x="670" y="472" font-family="'Share Tech Mono',monospace" font-size="7" fill="#ff6600">── GAZ ÉCHAPPEMENT</text>
+    <text x="670" y="486" font-family="'Share Tech Mono',monospace" font-size="7" fill="#e8a020">── COUPLAGE PIGNON</text>
+
+    <!-- Failsafe badge -->
+    <rect x="670" y="500" width="200" height="30" rx="4" fill="#1a1a10" stroke="#e8a020" stroke-width="1"/>
+    <text x="770" y="514" text-anchor="middle" font-family="'Orbitron',monospace" font-size="8" fill="#e8a020">⚡ FAIL-SAFE 3 NIVEAUX</text>
+    <text x="770" y="524" text-anchor="middle" font-family="'Share Tech Mono',monospace" font-size="7" fill="#8a9a6a">GRAVITÉ → HÉLICE → MOTEUR ÉLEC.</text>
+
+  </svg>
+
+  <!-- MODE TABS -->
+  <div class="mode-tabs">
+    <div class="mode-tab active">
+      <div class="mode-title">⬇ MODE 1 — DÉMARRAGE</div>
+      <div class="mode-desc">Gravité seule · Réservoir en hauteur · Huile disponible dès le premier instant · Zéro délai · Zéro électricité</div>
+    </div>
+    <div class="mode-tab">
+      <div class="mode-title">⚙ MODE 2 — EN ROUTE</div>
+      <div class="mode-desc">Hélice solidaire de l'axe · Débit auto-proportionnel au régime · Échangeur air/huile sur retour · Circuit 100% passif</div>
+    </div>
+    <div class="mode-tab">
+      <div class="mode-title">⚡ MODE 3 — POST-ARRÊT</div>
+      <div class="mode-desc">ECU détecte coupure + T°CHRA · Pignon s'engage · Moteur 12V prend le relais · Arrêt automatique au refroidissement</div>
+    </div>
+  </div>
+
+  <!-- SPECS -->
+  <div class="specs-grid">
+    <div class="spec-item">
+      <div class="spec-label">Volume réservoir</div>
+      <div class="spec-value">3 <span class="spec-unit">litres PAO synth.</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Vitesse axe max</div>
+      <div class="spec-value">200k <span class="spec-unit">RPM</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Temp. turbine</div>
+      <div class="spec-value">900 <span class="spec-unit">°C côté chaud</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Seuil activation ECU</div>
+      <div class="spec-value">200 <span class="spec-unit">°C CHRA</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Moteur électrique</div>
+      <div class="spec-value">12V <span class="spec-unit">DC brushless</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Circuit</div>
+      <div class="spec-value">FERMÉ <span class="spec-unit">indépendant moteur</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Modes de lubrif.</div>
+      <div class="spec-value">3 <span class="spec-unit">passif / mécanique / élec.</span></div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Points de défaillance</div>
+      <div class="spec-value">0 <span class="spec-unit">sur mode gravité</span></div>
+    </div>
+  </div>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-color" style="background:#2aaa50"></div>
+      Huile aller — circuit propre descendant
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#20a0cc"></div>
+      Huile retour — circuit chaud + échangeur
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#20e8a0"></div>
+      Signaux ECU — capteur T° + relais
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#e8a020"></div>
+      Couplage pignon thermique / centrifuge
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#ff6600"></div>
+      Gaz d'échappement — source d'énergie turbo
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background:#cc44aa"></div>
+      Joints d'étanchéité dynamiques critiques
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  SYSTÈME DE LUBRIFICATION TURBO — CIRCUIT FERMÉ DÉDIÉ · CONCEPT MOUSSA · ARCHITECTURE FAIL-SAFE 3 NIVEAUX
+</div>
+
+</body>
+</html>
